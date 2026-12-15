@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>PH Semi-Monthly Payroll · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> PH Semi-Monthly Payroll <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your payroll is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Services · micro-enterprises · Philippines</p>
+    <h1>Semi-monthly payroll, with the contributions you can check</h1>
+    <p class="lede">Basic pay for the cut-off, unpaid days, overtime and allowances, the three mandatory contributions and the withholding tax — then payslips, the payroll register, and one monthly schedule for the R-3, RF-1, MCRF and Form 1601-C. <strong>Every rate, bracket and ceiling comes from your own rate file</strong>, not from anything built into this program.</p>
+    <div class="who">
+      <span class="pill">Micro-employers, bookkeepers, HR of 5–50 people</span>
+      <span class="pill reg">SSS · PhilHealth · Pag-IBIG · BIR withholding</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="banner" id="rate-banner" role="status" hidden></div>
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" type="button" data-view="payroll">Payroll</button>
+    <button class="tab" type="button" data-view="people">People</button>
+    <button class="tab" type="button" data-view="remittance">Remittance</button>
+    <button class="tab" type="button" data-view="rates">Rate file</button>
+  </nav>
+
+  <!-- ---------- payroll ---------- -->
+  <section class="panel view" id="view-payroll">
+    <h2>Payroll for a cut-off</h2>
+    <form id="period-form" class="grid3">
+      <div class="field"><label for="p-month">Month</label><input type="month" id="p-month" required></div>
+      <div class="field"><label for="p-half">Cut-off</label>
+        <select id="p-half">
+          <option value="1">1st to 15th</option>
+          <option value="2" selected>16th to end of month</option>
+        </select></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Open</button></div>
+    </form>
+
+    <div id="payroll-body" hidden>
+      <div class="result-primary" id="payroll-verdict"></div>
+
+      <form id="paydate-form" class="grid3">
+        <div class="field"><label for="p-paydate">Pay date</label><input type="date" id="p-paydate"></div>
+        <div class="btnrow">
+          <button class="btn ghost" type="submit">Save pay date</button>
+          <button class="btn ghost" type="button" id="add-everyone">Add everyone</button>
+          <button class="btn primary" type="button" id="post-payroll">Post payroll</button>
+          <button class="btn ghost" type="button" id="reopen-payroll" hidden>Reopen</button>
+        </div>
+      </form>
+
+      <ul class="findings" id="payroll-warnings"></ul>
+
+      <h3>Register</h3>
+      <div class="tablewrap"><table class="board" id="register"></table></div>
+      <p class="hint" id="not-on-payroll"></p>
+
+      <div id="entry-panel" class="card-ish" hidden>
+        <h3 id="entry-title"></h3>
+        <form id="entry-form">
+          <div class="grid3">
+            <div class="field"><label for="e-absent">Unpaid days <span class="hint">priced at the daily rate</span></label><input type="text" id="e-absent" inputmode="decimal"></div>
+            <div class="field"><label for="e-benefits">13th-month pay / other benefits</label><input type="text" id="e-benefits" inputmode="decimal"></div>
+            <div class="field"><label for="e-note">Note</label><input type="text" id="e-note"></div>
+          </div>
+          <h4>Earnings <span class="hint">overtime, night differential, allowances, commission — tick taxable where it forms part of taxable compensation</span></h4>
+          <div id="earn-lines"></div>
+          <div class="btnrow"><button class="btn ghost" type="button" id="add-earning">Add an earning</button></div>
+          <h4>Other deductions <span class="hint">SSS or Pag-IBIG salary loan, cash advance, uniform</span></h4>
+          <div id="deduct-lines"></div>
+          <div class="btnrow"><button class="btn ghost" type="button" id="add-deduction">Add a deduction</button></div>
+          <div class="btnrow">
+            <button class="btn primary" type="submit">Save this cut-off</button>
+            <button class="btn ghost danger" type="button" id="remove-entry">Take off this payroll</button>
+          </div>
+        </form>
+        <div id="entry-breakdown"></div>
+      </div>
+
+      <div class="btnrow">
+        <a class="btn ghost" id="register-csv">Download register CSV</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- people ---------- -->
+  <section class="panel view" id="view-people" hidden>
+    <h2>Employer</h2>
+    <form id="employer-form" class="grid2">
+      <div class="field"><label for="c-name">Registered name</label><input type="text" id="c-name"></div>
+      <div class="field"><label for="c-address">Address</label><input type="text" id="c-address"></div>
+      <div class="field"><label for="c-tin">TIN</label><input type="text" id="c-tin"></div>
+      <div class="field"><label for="c-sss">SSS employer number</label><input type="text" id="c-sss"></div>
+      <div class="field"><label for="c-ph">PhilHealth employer number</label><input type="text" id="c-ph"></div>
+      <div class="field"><label for="c-pi">Pag-IBIG employer number</label><input type="text" id="c-pi"></div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save employer</button></div>
+    </form>
+
+    <h2>People on payroll</h2>
+    <div class="tablewrap"><table class="board" id="people"></table></div>
+    <div class="btnrow"><button class="btn ghost" type="button" id="new-employee">Add someone</button></div>
+
+    <div class="card-ish" id="employee-panel" hidden>
+      <h3 id="employee-title">New employee</h3>
+      <form id="employee-form" class="grid2">
+        <div class="field"><label for="m-name">Name</label><input type="text" id="m-name" required></div>
+        <div class="field"><label for="m-number">Employee number</label><input type="text" id="m-number"></div>
+        <div class="field"><label for="m-position">Position</label><input type="text" id="m-position"></div>
+        <div class="field"><label for="m-salary">Monthly basic salary</label><input type="text" id="m-salary" inputmode="decimal" required></div>
+        <div class="field"><label for="m-base">Contribution base <span class="hint">leave blank to use the basic salary; set it only if your regular allowances form part of the base</span></label><input type="text" id="m-base" inputmode="decimal"></div>
+        <div class="field"><label for="m-sss">SSS number</label><input type="text" id="m-sss"></div>
+        <div class="field"><label for="m-ph">PhilHealth number</label><input type="text" id="m-ph"></div>
+        <div class="field"><label for="m-pi">Pag-IBIG MID number</label><input type="text" id="m-pi"></div>
+        <div class="field"><label for="m-tin">TIN</label><input type="text" id="m-tin"></div>
+        <div class="field check"><label><input type="checkbox" id="m-active" checked> On payroll</label></div>
+        <div class="btnrow">
+          <button class="btn primary" type="submit">Save</button>
+          <button class="btn ghost danger" type="button" id="delete-employee" hidden>Delete</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ---------- remittance ---------- -->
+  <section class="panel view" id="view-remittance" hidden>
+    <h2>Monthly remittance schedule</h2>
+    <p class="hint">Payroll is semi-monthly but the schedules are filed per month, so both cut-offs are added together here.</p>
+    <form id="remittance-form" class="grid3">
+      <div class="field"><label for="r-month">Month</label><input type="month" id="r-month" required></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Open</button></div>
+    </form>
+    <div id="remittance-body" hidden>
+      <div class="result-primary" id="remittance-verdict"></div>
+      <div class="tablewrap"><table class="board" id="remittance"></table></div>
+      <h3>What to file</h3>
+      <div class="tablewrap"><table class="board" id="filings"></table></div>
+      <p class="hint"><strong>Filing deadlines are not in this tool.</strong> The SSS, PhilHealth and Pag-IBIG due dates depend on your employer number or group and they change — read each one off the current circular.</p>
+      <div class="btnrow">
+        <a class="btn primary" id="remittance-html" target="_blank" rel="noopener">Open printable schedule</a>
+        <a class="btn ghost" id="remittance-csv">Download CSV</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- rate file ---------- -->
+  <section class="panel view" id="view-rates" hidden>
+    <h2>The rate file</h2>
+    <p class="hint">Everything below is read from <code id="rate-file"></code> when the tool starts. Edit that file and restart to change it. Nothing here is compiled into the program.</p>
+    <div id="rate-tables"></div>
+
+    <h3>Quick check</h3>
+    <p class="hint">What the tables in your rate file give for one monthly compensation, with nobody on file.</p>
+    <form id="preview-form" class="grid3">
+      <div class="field"><label for="v-monthly">Monthly compensation</label><input type="text" id="v-monthly" inputmode="decimal" value="20000"></div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Check</button></div>
+    </form>
+    <div class="tablewrap"><table class="board" id="preview"></table></div>
+  </section>
+
+  <div class="note">
+    <p><strong>A payroll calculator, not a filing service and not tax advice.</strong> It computes from the figures in your rate file and from what you typed. It does not file or pay anything, does not reproduce any agency's form, does not state a filing deadline, and does not know your company's overtime, holiday or night-differential premiums — enter those as earning lines. Check every rate, bracket and ceiling against the current SSS, PhilHealth, HDMF and BIR issuances before you pay anybody.</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>Nothing leaves this machine</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
