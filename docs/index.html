@@ -63,7 +63,7 @@
 
     <h2>The named rules it implements</h2>
     <p>Each of these is named in the rate file, next to the figures it governs, so a payslip can be traced back to an issuance.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
     <table class="breakdown">
       <tr><td><strong>What</strong></td><td><strong>Source named in the rate file</strong></td></tr>
       <tr><td>SSS contribution schedule: monthly compensation → monthly salary credit → the employee, employer, EC and mandatory provident fund columns</td><td>SSS contribution schedule issued under the <strong>Social Security Act of 2018 (RA 11199)</strong></td></tr>
@@ -79,7 +79,7 @@
 
     <h2>Worked example</h2>
     <p>Maria is on ₱50,000 a month. The employer takes the whole month's contributions in the second cut-off and uses a 313-day factor for the daily rate. In the 16th-to-end run she works half a day short and earns ₱1,500 of overtime, and ₱1,200 of an SSS salary loan is deducted. Run on the <em>starter</em> rate file — placeholder figures, not a circular — the second cut-off reads:</p>
-    <pre>Basic pay for the cut-off           25,000.00
+    <pre tabindex="0">Basic pay for the cut-off           25,000.00
 Less unpaid days (0.5 x 1,916.93)      958.47
 Overtime (taxable)                   1,500.00
 Gross pay                           25,541.53
@@ -99,7 +99,7 @@ Net pay                             19,069.06</pre>
 
     <h2>Install &amp; run</h2>
     <p>One jar, nothing outside the JDK — no Spring, no runtime dependencies. With Java 21 or later and Maven:</p>
-    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/ph-semi-monthly-payroll-sss-philhealth
+    <pre tabindex="0">git clone https://github.com/Sreenivas-Sadhu-Prabhakara/ph-semi-monthly-payroll-sss-philhealth
 cd ph-semi-monthly-payroll-sss-philhealth
 mvn -q package
 java -jar target/ph-semi-monthly-payroll.jar
