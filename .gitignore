@@ -5,3 +5,5 @@ target/
 .idea/
 *.iml
 .DS_Store
+# the rates file the app writes beside itself on first start
+/payroll-rates.json
