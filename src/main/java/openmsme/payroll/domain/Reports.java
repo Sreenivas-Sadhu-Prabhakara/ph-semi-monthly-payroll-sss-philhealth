@@ -153,20 +153,22 @@ public final class Reports {
     // ---------- monthly remittance schedule ----------
 
     /**
-     * Where the month's figures go, as read on 22 December 2026. Employers no longer send in the
-     * paper R-3, RF-1 and MCRF; each list is made in the agency's own portal.
+     * Where the month's figures go, as read on 22 December 2026: each list is made in the agency's own portal.
      *
      * <p>Pag-IBIG: Circular No. 499-2026, effective 21 August 2026, reproduced at
      * https://www.grantthornton.com.ph/technical-alerts/outsourcing-alert/2026/digitalization-of-employer-transactions-and-remittances-through-virtual-pag-ibig-via-the-electronic-submission-of-remittance-schedule-esrs-facility/
-     * SSS and PhilHealth: https://sweldoph.com/guides/payroll-remittance-deadlines-2026 (a guide, not the agencies).
+     * SSS: Citizen's Charter 2023, services 72 and 73,
+     * https://www.sss.gov.ph/wp-content/uploads/2025/03/7.d.-SSS-Citizens-Charter.pdf
+     * PhilHealth: Circular No. 027-2015, https://www.philhealth.gov.ph/circulars/2015/circ027-2015.pdf
+     * MCRF, and the same steps in 2026: https://sweldoph.com/guides/payroll-remittance-deadlines-2026 (a guide).
      */
     public static final List<String[]> REPORTS = List.of(
-            new String[] {"SSS", "Electronic collection list and Payment Reference Number (PRN), made in your My.SSS"
-                    + " employer account; formerly the R-3",
+            new String[] {"SSS", "Contribution collection list (R-3) and Payment Reference Number (PRN), made in your"
+                    + " My.SSS employer account",
                 "Social Security Act of 2018 (RA 11199)"},
-            new String[] {"PhilHealth", "Statement of Premium Account (SPA), made in PhilHealth's EPRS; formerly the RF-1",
+            new String[] {"PhilHealth", "Statement of Premium Account (SPA) and remittance report (RF-1), made in PhilHealth's EPRS",
                 "Universal Health Care Act (RA 11223)"},
-            new String[] {"Pag-IBIG (HDMF)", "Remittance schedule sent through eSRS in Virtual Pag-IBIG for Employers; formerly the MCRF",
+            new String[] {"Pag-IBIG (HDMF)", "Remittance schedule (MCRF) sent through eSRS in Virtual Pag-IBIG for Employers",
                 "Home Development Mutual Fund Law of 2009 (RA 9679); Pag-IBIG Circular No. 499-2026"},
             new String[] {"BIR", "Form 1601-C monthly remittance return of income taxes withheld on compensation",
                 "National Internal Revenue Code, as amended by RA 10963 (TRAIN)"});
@@ -185,7 +187,7 @@ public final class Reports {
     public static String remittanceHtml(Remittance rem, Employer employer, Rates rates) {
         StringBuilder b = new StringBuilder(8192);
         head(b, "Remittance schedule · " + rem.label());
-        b.append("<body class=\"sheet\">\n<main class=\"wrap\">\n");
+        b.append("<body class=\"sheet schedule\">\n<main class=\"wrap\">\n");
         if (!rem.ratesVerified() || !rem.posted()) {
             b.append("<p class=\"verdict bad\">DRAFT — ");
             if (!rem.ratesVerified()) {
@@ -206,7 +208,7 @@ public final class Reports {
         meta(b, "Applicable month", rem.label() + " (both cut-offs)");
         b.append("</table>\n");
 
-        b.append("<h2>Per employee</h2>\n<table class=\"index\">\n<thead><tr><th>Employee no.</th><th>Name</th>")
+        b.append("<h2>Per employee</h2>\n<div class=\"tablewrap\" tabindex=\"0\">\n<table class=\"index\">\n<thead><tr><th>Employee no.</th><th>Name</th>")
                 .append("<th>SSS no.</th><th>MSC</th><th>SSS EE</th><th>SSS ER</th><th>EC</th>")
                 .append("<th>PhilHealth no.</th><th>PH EE</th><th>PH ER</th>")
                 .append("<th>Pag-IBIG no.</th><th>HDMF EE</th><th>HDMF ER</th><th>TIN</th><th>Tax withheld</th>")
@@ -216,8 +218,7 @@ public final class Reports {
             Contributions c = row.contributions();
             b.append("<tr><td>").append(esc(e.employeeNumber())).append("</td><td>").append(esc(e.name()))
                     .append("</td><td>").append(esc(e.sssNumber()))
-                    .append("</td><td>").append(Money.format(Contributions.of(rates, e.statutoryBase())
-                            .sssMonthlySalaryCredit()))
+                    .append("</td><td>").append(Money.format(row.monthlySalaryCredit()))
                     .append("</td><td>").append(Money.format(c.sssEmployeeTotal()))
                     .append("</td><td>").append(Money.format(Money.sum(c.sssEmployer(), c.sssProvidentEmployer())))
                     .append("</td><td>").append(Money.format(c.sssEmployerEc()))
@@ -239,7 +240,7 @@ public final class Reports {
                 .append("</th><th></th><th>").append(Money.format(t.pagIbigEmployee()))
                 .append("</th><th>").append(Money.format(t.pagIbigEmployer()))
                 .append("</th><th></th><th>").append(Money.format(rem.totalTax())).append("</th></tr>\n");
-        b.append("</tbody>\n</table>\n");
+        b.append("</tbody>\n</table>\n</div>\n");
 
         b.append("<h2>Where to file</h2>\n<table class=\"index\">\n<thead><tr><th>Agency</th><th>Check against</th>")
                 .append("<th>Total to remit</th><th>Authority on file</th></tr></thead>\n<tbody>\n");
@@ -257,7 +258,7 @@ public final class Reports {
         return b.toString();
     }
 
-    public static String remittanceCsv(Remittance rem, Rates rates) {
+    public static String remittanceCsv(Remittance rem) {
         StringBuilder b = new StringBuilder(4096);
         b.append("employee_number,name,sss_number,monthly_salary_credit,sss_employee,sss_employer,sss_ec,")
                 .append("philhealth_number,philhealth_employee,philhealth_employer,")
@@ -266,7 +267,7 @@ public final class Reports {
             Employee e = row.employee();
             Contributions c = row.contributions();
             csv(b, e.employeeNumber(), e.name(), e.sssNumber(),
-                    Money.format(Contributions.of(rates, e.statutoryBase()).sssMonthlySalaryCredit()),
+                    Money.format(row.monthlySalaryCredit()),
                     Money.format(c.sssEmployeeTotal()),
                     Money.format(Money.sum(c.sssEmployer(), c.sssProvidentEmployer())),
                     Money.format(c.sssEmployerEc()), e.philHealthNumber(),

@@ -137,7 +137,7 @@ class ServerTest {
 
         HttpResponse<String> rem = call("GET", "/api/remittance?month=2026-03", null);
         assertEquals(200, rem.statusCode(), rem.body());
-        assertTrue(rem.body().contains("Electronic collection list and Payment Reference Number"));
+        assertTrue(rem.body().contains("Contribution collection list (R-3) and Payment Reference Number"));
         assertTrue(call("GET", "/api/remittance.html?month=2026-03", null).body().contains("Form 1601-C"));
         assertTrue(call("GET", "/api/remittance.csv?month=2026-03", null).body().contains("tax_withheld"));
 
@@ -191,7 +191,6 @@ class ServerTest {
             assertEquals(200, call("PUT", "/api/payroll?period=" + p, "{\"payDate\":\"2026-12-31\"}").statusCode());
         }
         assertEquals(200, call("POST", "/api/payroll/post?period=2026-12-H1", "{}").statusCode());
-        assertFalse(Files.readString(dir.resolve("data.json")).contains("taxTable"), "as an earlier version saved it");
 
         // The saved table stays in use until the employer takes the other one, and the page can say so.
         Map<String, Object> w = Codec.asMap(Codec.asMap(Json.parseObject(call("GET", "/api/state", null).body())
@@ -216,11 +215,56 @@ class ServerTest {
         assertEquals("8,437.50", tax("2026-12-H1"));
         assertEquals(slip, call("GET", "/api/payslip.html?period=2026-12-H1&employee=E1", null).body());
         assertEquals(csv, call("GET", "/api/register.csv?period=2026-12-H1", null).body());
-        assertTrue(call("GET", "/api/payroll?period=2026-12-H1", null).body().contains("keeps the tax it was posted with"));
+        assertTrue(call("GET", "/api/payroll?period=2026-12-H1", null).body().contains("keeps the figures it was posted with"));
 
         String reopened = call("POST", "/api/payroll/reopen?period=2026-12-H1", "{}").body();
-        assertFalse(reopened.contains("keeps the tax it was posted with"));
+        assertFalse(reopened.contains("keeps the figures it was posted with"));
         assertEquals("8,437.45", tax("2026-12-H1"));
+    }
+
+    /** What a version before 22 December 2026 saved: a posted cut-off without its salaries and rates. */
+    @Test
+    void freezesCutOffsAnEarlierVersionPosted() throws Exception {
+        assertEquals(200, call("POST", "/api/employee",
+                "{\"name\":\"Maria Santos\",\"monthlyBasicSalary\":\"50000\"}").statusCode());
+        String p = "2026-11-H2";
+        call("POST", "/api/payroll/everyone?period=" + p, "{}");
+        call("PUT", "/api/payroll?period=" + p, "{\"payDate\":\"2026-11-30\"}");
+        assertEquals(200, call("POST", "/api/payroll/post?period=" + p, "{}").statusCode());
+        server.stop();
+        Path data = dir.resolve("data.json");
+        Map<String, Object> saved = Json.parseObject(Files.readString(data));
+        Map<String, Object> run = Codec.asMap(((List<?>) saved.get("runs")).get(0));
+        run.remove("postedPay");
+        run.remove("postedRates");
+        Files.writeString(data, Json.pretty(saved));
+
+        startWith(RateFile.load(dir.resolve("rates.json")));
+        String slip = call("GET", "/api/payslip.html?period=" + p + "&employee=E1", null).body();
+        String month = call("GET", "/api/remittance.csv?month=2026-11", null).body();
+        assertTrue(slip.contains("50,000.00"));
+
+        // A raise, then next year's rate typed into the file and a restart.
+        assertEquals(200, call("PUT", "/api/employee?id=E1",
+                "{\"name\":\"Maria Santos\",\"monthlyBasicSalary\":\"20000\"}").statusCode());
+        server.stop();
+        Path file = dir.resolve("rates.json");
+        Files.writeString(file, Files.readString(file)
+                .replace("\"premiumRatePercent\": \"5.0\"", "\"premiumRatePercent\": \"6.0\""));
+        startWith(RateFile.load(file));
+        assertEquals(slip, call("GET", "/api/payslip.html?period=" + p + "&employee=E1", null).body());
+        assertEquals(month, call("GET", "/api/remittance.csv?month=2026-11", null).body());
+        assertTrue(call("GET", "/api/payroll?period=" + p, null).body().contains("differently for: Maria Santos."));
+    }
+
+    @Test
+    void warnsWhenPayIsOlderThanTheTaxTable() throws Exception {
+        call("POST", "/api/employee", "{\"name\":\"Maria Santos\",\"monthlyBasicSalary\":\"50000\"}");
+        String p = "/api/payroll?period=2022-12-H2";
+        call("POST", "/api/payroll/everyone?period=2022-12-H2", "{}");
+        assertTrue(call("PUT", p, "{\"payDate\":\"2022-12-31\"}").body().contains("this cut-off is earlier"));
+        // The table goes by the day the pay is given, not the days worked.
+        assertFalse(call("PUT", p, "{\"payDate\":\"2023-01-01\"}").body().contains("this cut-off is earlier"));
     }
 
     @Test

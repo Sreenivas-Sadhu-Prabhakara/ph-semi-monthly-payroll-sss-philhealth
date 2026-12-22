@@ -41,6 +41,12 @@ public record Employee(String id, String name, String employeeNumber, String pos
         return half == Period.Half.FIRST ? first : monthlyBasicSalary - first;
     }
 
+    /** The same person on the pay a posted cut-off was worked out from. */
+    Employee withPay(long basicSalary, long base) {
+        return new Employee(id, name, employeeNumber, position, basicSalary, base,
+                sssNumber, philHealthNumber, pagIbigNumber, tin, active);
+    }
+
     public Employee withId(String newId) {
         return new Employee(newId, name, employeeNumber, position, monthlyBasicSalary, contributionBase,
                 sssNumber, philHealthNumber, pagIbigNumber, tin, active);

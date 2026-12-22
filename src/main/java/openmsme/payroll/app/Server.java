@@ -52,6 +52,10 @@ final class Server {
         this.rates = rates;
         this.ratesPath = ratesPath;
         this.clock = clock;
+        // Earlier versions kept no salaries or rates with a posted cut-off: keep the figures it shows today.
+        if (rates.verified() && store.read(Book::hasUnfrozenPosted)) {
+            store.update(book -> book.freezePosted(rates));
+        }
         this.http = HttpServer.create(addr, 0);
         http.createContext("/api/", this::api);
         http.createContext("/", this::asset);
@@ -218,7 +222,7 @@ final class Server {
                 send(ex, 200, "text/csv; charset=utf-8", csv);
             }
             case "GET /api/remittance" -> sendJson(ex, 200,
-                    store.read(book -> Codec.remittanceView(book.remittance(month(q), rates), rates)));
+                    store.read(book -> Codec.remittanceView(book.remittance(month(q), rates))));
             case "GET /api/remittance.html" -> {
                 YearMonth m = month(q);
                 String html = store.read(book -> Reports.remittanceHtml(book.remittance(m, rates),
@@ -227,7 +231,7 @@ final class Server {
             }
             case "GET /api/remittance.csv" -> {
                 YearMonth m = month(q);
-                String csv = store.read(book -> Reports.remittanceCsv(book.remittance(m, rates), rates));
+                String csv = store.read(book -> Reports.remittanceCsv(book.remittance(m, rates)));
                 attachment(ex, "remittance-" + m + ".csv");
                 send(ex, 200, "text/csv; charset=utf-8", csv);
             }
@@ -253,12 +257,12 @@ final class Server {
         }
     }
 
-    /** Posted cut-offs are tied to the old table before the file changes, so their figures stay as they were. */
+    /** Posted cut-offs are frozen before the file changes, so their figures stay as they were. */
     private void usePrintedTaxTable() throws IOException {
         Path file = Path.of(ratesPath);
         try {
             String text = RateFile.withPrintedTable(Files.readString(file, StandardCharsets.UTF_8));
-            store.update(book -> book.keepPostedTaxTable(rates));
+            store.update(book -> book.freezePosted(rates));
             Store.save(file, text);
         } catch (IOException e) {
             throw new IllegalStateException("the rate file could not be changed, so the old table is still in use: " + e);
@@ -301,7 +305,8 @@ final class Server {
     private Map<String, Object> payroll(Period p) {
         return store.read(book -> {
             Register reg = book.register(p, rates);
-            Map<String, Object> m = Codec.registerView(reg, book.existingRun(p));
+            Map<String, Object> m = Codec.registerView(reg, book.existingRun(p), book.ratesFor(p, rates),
+                    book.changedSincePosting(p, rates));
             List<Object> missing = new ArrayList<>();
             Run run = book.existingRun(p);
             for (Employee e : book.activeEmployees()) {

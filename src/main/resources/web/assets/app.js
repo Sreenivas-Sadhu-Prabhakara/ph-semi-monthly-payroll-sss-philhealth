@@ -37,6 +37,14 @@
     });
     return tr;
   }
+  function stack(table) {
+    table.classList.add("stack");
+    Array.prototype.forEach.call(table.rows, function (tr) {
+      Array.prototype.forEach.call(tr.cells, function (c, i) {
+        c.setAttribute("data-label", table.rows[0].cells[i].textContent);
+      });
+    });
+  }
   function num(v) { return { num: true, v: v }; }
   function button(text, onClick, cls) {
     var b = el("button", cls || "", text);
@@ -255,7 +263,8 @@
     clear(table);
     table.appendChild(row(["Name", "No.", "Position", "Monthly basic", "Contribution base", "On payroll", ""], "head"));
     if (!state.employees.length) {
-      table.appendChild(row(["Nobody yet — add the people you pay.", "", "", "", "", "", ""]));
+      table.appendChild(row(["Nobody yet — add the people you pay.", "", "", "", "", "", ""], "none"));
+      stack(table);
       return;
     }
     state.employees.forEach(function (e) {
@@ -265,6 +274,7 @@
         button("Edit", function () { editEmployee(e); })], e.active ? "" : "off");
       table.appendChild(tr);
     });
+    stack(table);
   }
 
   var EMPLOYEE = [["m-name", "name"], ["m-number", "employeeNumber"], ["m-position", "position"],
@@ -331,6 +341,11 @@
 
   function refresh(p) { payroll = p; drawPayroll(); }
 
+  /* Regular contribution + mandatory provident fund, in the rows and in the total. */
+  function sssShown(c) {
+    return c.sssEmployee + (c.sssProvidentEmployee === "0.00" ? "" : " + " + c.sssProvidentEmployee);
+  }
+
   function drawPayroll() {
     byId("payroll-body").hidden = false;
     var v = byId("payroll-verdict");
@@ -359,11 +374,9 @@
     table.appendChild(row(["Employee", "Basic", "Unpaid", "Other earnings", "Gross", "SSS", "PhilHealth",
       "Pag-IBIG", "Taxable", "Tax", "Other", "Net", ""], "head"));
     payroll.payslips.forEach(function (s) {
-      var sss = s.withheld.sssEmployee;
-      if (s.withheld.sssProvidentEmployee !== "0.00") sss += " + " + s.withheld.sssProvidentEmployee;
       var tr = row([s.name, num(s.basicPay), num(s.absenceDeduction),
         num(s.otherEarnings), num(s.grossPay),
-        num(sss), num(s.withheld.philHealthEmployee), num(s.withheld.pagIbigEmployee),
+        num(sssShown(s.withheld)), num(s.withheld.philHealthEmployee), num(s.withheld.pagIbigEmployee),
         num(s.taxableCompensation), num(s.withholdingTax), num(s.otherDeductions), num(s.netPay),
         button("Open", function () { openEntry(s); })],
         selected === s.employeeId ? "sel" : "");
@@ -371,10 +384,12 @@
     });
     if (payroll.payslips.length) {
       table.appendChild(row(["Total", num(payroll.totals.basic), "", "", num(payroll.totals.gross),
-        num(payroll.contributions.sssEmployee), num(payroll.contributions.philHealthEmployee),
+        num(sssShown(payroll.contributions)), num(payroll.contributions.philHealthEmployee),
         num(payroll.contributions.pagIbigEmployee), num(payroll.totals.taxable), num(payroll.totals.tax),
         num(payroll.totals.otherDeductions), num(payroll.totals.net), ""], "tot"));
     }
+
+    stack(table);
 
     var missing = byId("not-on-payroll");
     missing.textContent = payroll.notOnPayroll.length
@@ -561,8 +576,10 @@
         r.pagIbigNumber, num(c.pagIbigEmployee), num(c.pagIbigEmployer), r.tin, num(r.taxWithheld)]));
     });
     if (!remittance.rows.length) {
-      table.appendChild(row(["No payroll in this month yet.", "", "", "", "", "", "", "", "", "", "", "", ""]));
+      table.appendChild(row(["No payroll in this month yet.", "", "", "", "", "", "", "", "", "", "", "", ""], "none"));
     }
+
+    stack(table);
 
     var filings = byId("filings");
     clear(filings);
@@ -570,6 +587,8 @@
     remittance.filings.forEach(function (f) {
       filings.appendChild(row([f.agency, f.report, num(f.amount), f.authority]));
     });
+
+    stack(filings);
 
     var notes = byId("filing-notes");
     clear(notes);

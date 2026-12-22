@@ -28,14 +28,17 @@ public record Remittance(YearMonth month, List<Row> rows, boolean posted, boolea
     /**
      * One employee's month.
      *
+     * @param monthlySalaryCredit the SSS credit the deducted contribution was read from
      * @param contributions the month's contributions as actually deducted across both cut-offs
      * @param taxWithheld   the tax withheld across both cut-offs
      */
-    public record Row(Employee employee, Contributions contributions, long taxWithheld,
-            long grossPay, long taxableCompensation) {
+    public record Row(Employee employee, long monthlySalaryCredit, Contributions contributions,
+            long taxWithheld, long grossPay, long taxableCompensation) {
 
         Row plus(Payslip slip) {
-            return new Row(employee, contributions.plus(slip.withheld()),
+            long credit = slip.withheld().sssEmployee() > 0 ? slip.monthly().sssMonthlySalaryCredit()
+                    : monthlySalaryCredit;
+            return new Row(employee, credit, contributions.plus(slip.withheld()),
                     Money.sum(taxWithheld, slip.withholdingTax()),
                     Money.sum(grossPay, slip.grossPay()),
                     Money.sum(taxableCompensation, slip.taxableCompensation()));

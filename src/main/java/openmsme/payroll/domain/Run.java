@@ -18,7 +18,12 @@ public final class Run {
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private LocalDate payDate;
     private LocalDate postedOn;
-    private List<Rates.TaxBracket> taxTable;
+    private Rates postedRates;
+    private final Map<String, PostedPay> postedPay = new LinkedHashMap<>();
+
+    /** What a posted payslip was worked out from, besides its entry and the rates. */
+    public record PostedPay(long monthlyBasicSalary, long contributionBase, long benefitsYearToDate) {
+    }
 
     public Run(Period period) {
         this.period = period;
@@ -36,13 +41,29 @@ public final class Run {
         return postedOn;
     }
 
-    /** The withholding table this posted run keeps although the rate file has moved on; null for the rate file's. */
-    public List<Rates.TaxBracket> taxTable() {
-        return taxTable;
+    /** The rates this run was posted with; null for a draft, and for one posted before the tool kept them. */
+    public Rates postedRates() {
+        return postedRates;
     }
 
-    public void keepTaxTable(List<Rates.TaxBracket> table) {
-        this.taxTable = table;
+    public Map<String, PostedPay> postedPay() {
+        return Map.copyOf(postedPay);
+    }
+
+    /** Keeps what these payslips were worked out from, so a later raise or rate change leaves them alone. */
+    public void freeze(List<Payslip> payslips, Rates rates) {
+        Map<String, PostedPay> pay = new LinkedHashMap<>();
+        for (Payslip p : payslips) {
+            pay.put(p.employee().id(), new PostedPay(p.employee().monthlyBasicSalary(),
+                    p.employee().contributionBase(), p.benefitsYearToDate()));
+        }
+        restoreFrozen(rates, pay);
+    }
+
+    public void restoreFrozen(Rates rates, Map<String, PostedPay> pay) {
+        this.postedRates = rates;
+        postedPay.clear();
+        postedPay.putAll(pay);
     }
 
     public boolean posted() {
@@ -96,13 +117,15 @@ public final class Run {
                         + Money.format(p.netPay()) + "): reduce a deduction before posting");
             }
         }
+        freeze(payslips, rates);
         this.postedOn = on;
     }
 
-    /** Makes the run a draft again, worked out with the tables now in the rate file. */
+    /** Makes the run a draft again, worked out with the salaries and rates now on file. */
     public void reopen() {
         this.postedOn = null;
-        this.taxTable = null;
+        this.postedRates = null;
+        this.postedPay.clear();
     }
 
     public void restore(List<Entry> loaded, LocalDate payDate, LocalDate postedOn) {

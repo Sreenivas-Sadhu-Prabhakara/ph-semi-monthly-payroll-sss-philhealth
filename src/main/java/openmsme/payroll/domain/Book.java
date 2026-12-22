@@ -116,19 +116,53 @@ public final class Book {
         return Money.check(total);
     }
 
-    /** The rates a cut-off is worked out with: a posted one may keep the tax table it was posted with. */
+    /** The rates a cut-off is worked out with: a posted one keeps those it was posted with. */
     public Rates ratesFor(Period period, Rates rates) {
         Run run = runs.get(period.key());
-        return run == null || run.taxTable() == null ? rates : rates.withTaxTable(run.taxTable());
+        return run == null || run.postedRates() == null ? rates : run.postedRates();
     }
 
-    /** Ties every posted cut-off to the table it was posted with, before the rate file gets another. */
-    public void keepPostedTaxTable(Rates rates) {
+    /** Posted cut-offs saved before the tool kept their salaries and rates. */
+    public boolean hasUnfrozenPosted() {
+        return runs.values().stream().anyMatch(r -> r.posted() && r.postedRates() == null);
+    }
+
+    /** Freezes those cut-offs at the figures they show now. */
+    public void freezePosted(Rates rates) {
         for (Run r : runs.values()) {
-            if (r.posted() && r.taxTable() == null) {
-                r.keepTaxTable(rates.withholding().semiMonthly());
+            if (r.posted() && r.postedRates() == null) {
+                r.freeze(register(r.period(), rates).payslips(), rates);
             }
         }
+    }
+
+    /** People whose posted pay would come out differently with the salaries, benefits and rates on file now. */
+    public List<String> changedSincePosting(Period period, Rates rates) {
+        List<String> out = new ArrayList<>();
+        Run run = runs.get(period.key());
+        if (run == null || run.postedRates() == null) {
+            return out;
+        }
+        for (Payslip was : register(period, rates).payslips()) {
+            Payslip now = fromFile(run, was.entry(), rates);
+            if (now.netPay() != was.netPay() || now.withholdingTax() != was.withholdingTax()
+                    || !now.withheld().equals(was.withheld())) {
+                out.add(was.employee().name());
+            }
+        }
+        return out;
+    }
+
+    private Payslip fromFile(Run run, Entry entry, Rates rates) {
+        return Payslip.of(rates, employee(entry.employeeId()), run.period(), entry,
+                benefitsYearToDate(entry.employeeId(), run.period()));
+    }
+
+    private Payslip payslip(Run run, Entry entry, Rates rates) {
+        Run.PostedPay p = run.postedPay().get(entry.employeeId());
+        return p == null ? fromFile(run, entry, rates)
+                : Payslip.of(run.postedRates(), employee(entry.employeeId()).withPay(p.monthlyBasicSalary(),
+                        p.contributionBase()), run.period(), entry, p.benefitsYearToDate());
     }
 
     /** Every payslip of one cut-off, in employee order. */
@@ -137,12 +171,9 @@ public final class Book {
         List<Payslip> slips = new ArrayList<>();
         if (run != null) {
             for (Entry entry : run.entries()) {
-                Employee emp = employees.get(entry.employeeId());
-                if (emp == null) {
-                    continue;
+                if (employees.containsKey(entry.employeeId())) {
+                    slips.add(payslip(run, entry, rates));
                 }
-                slips.add(Payslip.of(ratesFor(period, rates), emp, period, entry,
-                        benefitsYearToDate(entry.employeeId(), period)));
             }
         }
         return new Register(period, run == null ? null : run.payDate(), run != null && run.posted(),
@@ -155,8 +186,7 @@ public final class Book {
         if (entry == null) {
             throw new IllegalArgumentException("employee " + employeeId + " is not on payroll " + period.key());
         }
-        return Payslip.of(ratesFor(period, rates), employee(employeeId), period, entry,
-                benefitsYearToDate(employeeId, period));
+        return payslip(run, entry, rates);
     }
 
     public void post(Period period, Rates rates, LocalDate on) {
@@ -178,6 +208,7 @@ public final class Book {
         Map<String, Remittance.Row> byEmployee = new LinkedHashMap<>();
         boolean allPosted = true;
         boolean any = false;
+        boolean verified = true;
         for (Period p : periods) {
             Run run = runs.get(p.key());
             if (run == null || run.entries().isEmpty()) {
@@ -186,16 +217,17 @@ public final class Book {
             any = true;
             allPosted &= run.posted();
             for (Payslip slip : register(p, rates).payslips()) {
+                verified &= !slip.draft();
                 Remittance.Row existing = byEmployee.get(slip.employee().id());
                 Remittance.Row merged = existing == null
-                        ? new Remittance.Row(slip.employee(), slip.withheld(), slip.withholdingTax(),
-                                slip.grossPay(), slip.taxableCompensation())
+                        ? new Remittance.Row(slip.employee(), slip.monthly().sssMonthlySalaryCredit(), slip.withheld(),
+                                slip.withholdingTax(), slip.grossPay(), slip.taxableCompensation())
                         : existing.plus(slip);
                 byEmployee.put(slip.employee().id(), merged);
             }
         }
         rows.addAll(byEmployee.values());
-        return new Remittance(month, rows, any && allPosted, rates.verified());
+        return new Remittance(month, rows, any && allPosted, any ? verified : rates.verified());
     }
 
     public void restore(Employer employer, List<Employee> loaded, List<Run> loadedRuns, int nextId) {

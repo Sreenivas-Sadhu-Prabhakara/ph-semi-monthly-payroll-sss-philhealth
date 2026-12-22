@@ -104,4 +104,20 @@ body.sheet .legend { font-size: .8rem; color: var(--ink-3); }
 @media print {
   .topbar, .foot, .themer { display: none; }
   body.sheet { background: #fff; color: #000; }
+  /* 15 columns: turn the page and shrink the type, or the tax column falls off the paper. */
+  body.sheet.schedule { page: schedule; }
+  body.sheet.schedule .tablewrap { overflow: visible; }
+  body.sheet.schedule .tablewrap table { font-size: 6.5pt; }
+  body.sheet.schedule .tablewrap th, body.sheet.schedule .tablewrap td { padding: 2px 3px; }
+}
+@page schedule { size: A4 landscape; margin: 10mm; }
+
+/* On a phone each row is stacked, so no amount is cut in half; app.js puts the column name on each cell. */
+@media (max-width: 600px) {
+  table.stack tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--line-2); }
+  table.board.stack td, table.board.stack th { display: flex; justify-content: space-between; gap: 16px;
+    border: 0; padding: 3px 8px; text-align: right; }
+  table.board.stack tr.tot td, table.board.stack tr.tot th { border: 0; }
+  table.stack tr.head, table.board.stack tr.tot :empty, table.board.stack tr.none :empty { display: none; }
+  table.stack [data-label]::before { content: attr(data-label); color: var(--ink-3); font-weight: 400; text-align: left; }
 }

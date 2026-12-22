@@ -127,12 +127,12 @@ final class Codec {
             entries.add(entry(e));
         }
         m.put("entries", entries);
-        if (r.taxTable() != null) {
-            List<Object> table = new ArrayList<>();
-            for (Rates.TaxBracket b : r.taxTable()) {
-                table.add(List.of(b.over(), b.fixedTax(), b.ratePercent().toPlainString()));
-            }
-            m.put("taxTable", table);
+        if (r.postedRates() != null) {
+            Map<String, Object> pay = new LinkedHashMap<>();
+            r.postedPay().forEach((id, p) -> pay.put(id, List.of(p.monthlyBasicSalary(), p.contributionBase(),
+                    p.benefitsYearToDate())));
+            m.put("postedPay", pay);
+            m.put("postedRates", RateFile.toMap(r.postedRates()));
         }
         return m;
     }
@@ -144,8 +144,13 @@ final class Codec {
             entries.add(entry(asMap(o)));
         }
         r.restore(entries, date(m, "payDate"), date(m, "postedOn"));
-        if (m.containsKey("taxTable")) {
-            r.keepTaxTable(RateFile.taxTable(m, "taxTable"));
+        if (m.containsKey("postedRates")) {
+            Map<String, Run.PostedPay> pay = new LinkedHashMap<>();
+            for (Map.Entry<String, Object> e : asMap(m.get("postedPay")).entrySet()) {
+                long[] c = RateFile.cells(e.getValue(), 3, "the posted pay of " + e.getKey());
+                pay.put(e.getKey(), new Run.PostedPay(c[0], c[1], c[2]));
+            }
+            r.restoreFrozen(RateFile.parse(asMap(m.get("postedRates"))), pay);
         }
         return r;
     }
@@ -340,7 +345,11 @@ final class Codec {
         return m;
     }
 
-    static Map<String, Object> registerView(Register r, Run run) {
+    /**
+     * @param rates   the rates this cut-off is worked out with
+     * @param changed who would be paid differently if this posted cut-off were reopened now
+     */
+    static Map<String, Object> registerView(Register r, Run run, Rates rates, List<String> changed) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("period", r.period().key());
         m.put("label", r.period().label());
@@ -365,17 +374,22 @@ final class Codec {
         m.put("totals", totals);
         m.put("contributions", contributions(r.totalContributions()));
         List<Object> warnings = new ArrayList<>(r.warnings());
-        if (run != null && run.taxTable() != null) {
-            warnings.add("This cut-off keeps the tax it was posted with, from the withholding table your rate file had"
-                    + " then. If you reopen it, its tax is worked out again with the table there now and can change"
-                    + " by a few centavos.");
+        LocalDate paid = r.payDate() == null ? r.period().month().atDay(1) : r.payDate();
+        if (!r.payslips().isEmpty() && RateFile.taxTableIsLaterThan(paid, rates)) {
+            warnings.add("The withholding table used here is the BIR's for pay from 1 January 2023, and this cut-off is"
+                    + " earlier. Type the older table into the rate file before you rely on the tax.");
+        }
+        if (!changed.isEmpty()) {
+            warnings.add("This cut-off keeps the figures it was posted with. A salary, an earlier 13th-month payment or"
+                    + " the rate file has changed since then. If you reopen it, pay is worked out again and comes out"
+                    + " differently for: " + String.join(", ", changed) + ".");
         }
         m.put("warnings", warnings);
         m.put("entryCount", run == null ? 0 : run.entries().size());
         return m;
     }
 
-    static Map<String, Object> remittanceView(Remittance rem, Rates rates) {
+    static Map<String, Object> remittanceView(Remittance rem) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("month", rem.key());
         m.put("label", rem.label());
@@ -390,8 +404,7 @@ final class Codec {
             rm.put("philHealthNumber", row.employee().philHealthNumber());
             rm.put("pagIbigNumber", row.employee().pagIbigNumber());
             rm.put("tin", row.employee().tin());
-            rm.put("monthlySalaryCredit",
-                    Money.format(Contributions.of(rates, row.employee().statutoryBase()).sssMonthlySalaryCredit()));
+            rm.put("monthlySalaryCredit", Money.format(row.monthlySalaryCredit()));
             rm.put("contributions", contributions(row.contributions()));
             rm.put("taxWithheld", Money.format(row.taxWithheld()));
             rm.put("grossPay", Money.format(row.grossPay()));

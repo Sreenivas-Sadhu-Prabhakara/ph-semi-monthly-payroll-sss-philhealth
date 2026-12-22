@@ -6,7 +6,9 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -97,13 +99,23 @@ final class RateFile {
 
     /** True while the withholding table is the derived one an earlier starter file shipped with. */
     static boolean hasDerivedTable(Rates rates) {
+        return hasTable(rates, DERIVED_TABLE);
+    }
+
+    /** True when either starter table, both for pay from 1 January 2023, is used for pay before that day. */
+    static boolean taxTableIsLaterThan(LocalDate paid, Rates rates) {
+        return paid.isBefore(LocalDate.of(2023, 1, 1))
+                && (hasDerivedTable(rates) || hasTable(rates, starter().withholding().semiMonthly()));
+    }
+
+    private static boolean hasTable(Rates rates, List<Rates.TaxBracket> other) {
         List<Rates.TaxBracket> table = rates.withholding().semiMonthly();
-        if (table.size() != DERIVED_TABLE.size()) {
+        if (table.size() != other.size()) {
             return false;
         }
         for (int i = 0; i < table.size(); i++) {
             Rates.TaxBracket a = table.get(i);
-            Rates.TaxBracket b = DERIVED_TABLE.get(i);
+            Rates.TaxBracket b = other.get(i);
             if (a.over() != b.over() || a.fixedTax() != b.fixedTax()
                     || a.ratePercent().compareTo(b.ratePercent()) != 0) {
                 return false;
@@ -139,6 +151,51 @@ final class RateFile {
                     + " type the printed rows in yourself and restart");
         }
         return out;
+    }
+
+    /** The figures of a rate file in the shape {@link #parse} reads, kept inside a posted cut-off. */
+    static Map<String, Object> toMap(Rates r) {
+        List<Object> rows = new ArrayList<>();
+        for (Rates.SssBracket b : r.sss().brackets()) {
+            rows.add(List.of(b.fromCompensation(), b.toCompensation(), b.monthlySalaryCredit(), b.employee(),
+                    b.employer(), b.employerEc(), b.providentEmployee(), b.providentEmployer()));
+        }
+        Map<String, Object> sss = provenance(r.sss().provenance());
+        sss.put("brackets", rows);
+        Map<String, Object> ph = provenance(r.philHealth().provenance());
+        ph.put("premiumRatePercent", r.philHealth().premiumRatePercent());
+        ph.put("incomeFloor", r.philHealth().incomeFloor());
+        ph.put("incomeCeiling", r.philHealth().incomeCeiling());
+        ph.put("employeeSharePercent", r.philHealth().employeeSharePercent());
+        Map<String, Object> pi = provenance(r.pagIbig().provenance());
+        pi.put("lowerBandCeiling", r.pagIbig().lowerBandCeiling());
+        pi.put("employeeRateLowerPercent", r.pagIbig().employeeRateLowerPercent());
+        pi.put("employeeRateUpperPercent", r.pagIbig().employeeRateUpperPercent());
+        pi.put("employerRatePercent", r.pagIbig().employerRatePercent());
+        pi.put("maximumFundSalary", r.pagIbig().maximumFundSalary());
+        List<Object> table = new ArrayList<>();
+        for (Rates.TaxBracket b : r.withholding().semiMonthly()) {
+            table.add(List.of(b.over(), b.fixedTax(), b.ratePercent()));
+        }
+        Map<String, Object> wt = provenance(r.withholding().provenance());
+        wt.put("semiMonthly", table);
+        wt.put("annualBenefitExclusion", r.withholding().annualBenefitExclusion());
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("sss", sss);
+        m.put("philhealth", ph);
+        m.put("pagibig", pi);
+        m.put("withholding", wt);
+        m.put("factors", Map.of("workingDaysPerYear", r.factors().workingDaysPerYear(),
+                "contributionHalf", r.factors().contributionHalf().name()));
+        return m;
+    }
+
+    private static Map<String, Object> provenance(Rates.Provenance p) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("verified", p.verified());
+        m.put("source", p.source());
+        m.put("effective", p.effective());
+        return m;
     }
 
     static Rates parse(Map<String, Object> m) {
@@ -184,16 +241,16 @@ final class RateFile {
     }
 
     private static Rates.Withholding withholding(Map<String, Object> m) {
-        List<Rates.TaxBracket> brackets = taxTable(m, "semiMonthly");
+        List<Rates.TaxBracket> brackets = taxTable(m);
         if (brackets.isEmpty()) {
             throw new IllegalArgumentException("the withholding section has no \"semiMonthly\" brackets");
         }
         return new Rates.Withholding(provenance(m), brackets, Codec.centavos(m, "annualBenefitExclusion"));
     }
 
-    static List<Rates.TaxBracket> taxTable(Map<String, Object> m, String key) {
+    private static List<Rates.TaxBracket> taxTable(Map<String, Object> m) {
         List<Rates.TaxBracket> brackets = new ArrayList<>();
-        for (Object o : Codec.list(m, key)) {
+        for (Object o : Codec.list(m, "semiMonthly")) {
             List<?> l = asList(o, "a withholding bracket");
             if (l.size() != 3) {
                 throw new IllegalArgumentException("a withholding bracket needs 3 values"
@@ -210,7 +267,7 @@ final class RateFile {
                 ContributionHalf.parse(Codec.str(m, "contributionHalf")));
     }
 
-    private static long[] cells(Object o, int size, String what) {
+    static long[] cells(Object o, int size, String what) {
         List<?> l = asList(o, what);
         if (l.size() != size) {
             throw new IllegalArgumentException(what + " needs " + size + " values, not " + l.size());

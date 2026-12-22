@@ -110,6 +110,35 @@ class BookTest {
     }
 
     @Test
+    void aPostedCutOffDoesNotFollowALaterRaiseBenefitOrRate() {
+        Book book = booked();
+        Period november = Period.of(2026, 11, 2);
+        book.run(november).put(new Entry("E1", BigDecimal.ZERO, List.of(), List.of(), 7_000_000L, ""));
+        book.run(november).put(Entry.empty("E2"));
+        book.run(november).setPayDate(LocalDate.parse("2026-11-30"));
+        book.post(november, rates, today);
+        Payslip posted = book.payslip(november, "E1", rates);
+        Remittance month = book.remittance(YearMonth.of(2026, 11), rates);
+        assertEquals(List.of(), book.changedSincePosting(november, rates));
+
+        // A rate change, a raise, and a benefit entered late in an earlier month that uses up the exclusion.
+        Rates next = Fixtures.rates(Fixtures.UNCHECKED, ContributionHalf.SPLIT);
+        assertEquals(posted, book.payslip(november, "E1", next));
+        assertEquals(List.of("Maria Santos", "Jun Reyes"), book.changedSincePosting(november, next));
+        book.update("E1", Fixtures.employee("", "Maria Santos", 9_000));
+        book.run(Period.of(2026, 3, 2)).put(new Entry("E1", BigDecimal.ZERO, List.of(), List.of(), 9_000_000L, ""));
+        assertEquals(posted, book.payslip(november, "E1", rates));
+        assertEquals(month, book.remittance(YearMonth.of(2026, 11), rates));
+        assertEquals(2_500_000L, month.rows().get(0).monthlySalaryCredit());
+        assertEquals(List.of("Maria Santos"), book.changedSincePosting(november, rates));
+
+        book.run(november).reopen();
+        assertEquals(450_000L, book.payslip(november, "E1", rates).basicPay());
+        assertEquals(7_000_000L, book.payslip(november, "E1", rates).taxableBenefits());
+        assertEquals(List.of(), book.changedSincePosting(november, rates));
+    }
+
+    @Test
     void keepsAnEmployeeWhoIsOnAPostedPayroll() {
         Book book = booked();
         Period p = Period.of(2026, 3, 2);

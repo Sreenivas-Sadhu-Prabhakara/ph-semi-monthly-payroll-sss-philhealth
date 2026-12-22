@@ -87,7 +87,7 @@
             <div class="field"><label for="e-benefits">13th-month pay / other benefits</label><input type="text" id="e-benefits" inputmode="decimal"></div>
             <div class="field"><label for="e-note">Note</label><input type="text" id="e-note"></div>
           </div>
-          <h4>Earnings <span class="hint">overtime, night differential, allowances, commission — tick taxable where it forms part of taxable compensation</span></h4>
+          <h4>Earnings <span class="hint">overtime, night differential, allowances, commission — tick taxable where it forms part of taxable compensation. A minimum wage earner's overtime, holiday, night differential and hazard pay is exempt: leave it unticked</span></h4>
           <div id="earn-lines"></div>
           <div class="btnrow"><button class="btn ghost" type="button" id="add-earning">Add an earning</button></div>
           <h4>Other deductions <span class="hint">SSS or Pag-IBIG salary loan, cash advance, uniform</span></h4>
@@ -130,7 +130,7 @@
         <div class="field"><label for="m-name">Name</label><input type="text" id="m-name" required></div>
         <div class="field"><label for="m-number">Employee number</label><input type="text" id="m-number"></div>
         <div class="field"><label for="m-position">Position</label><input type="text" id="m-position"></div>
-        <div class="field"><label for="m-salary">Monthly basic salary</label><input type="text" id="m-salary" inputmode="decimal" required></div>
+        <div class="field"><label for="m-salary">Monthly basic salary <span class="hint">for a minimum wage earner no tax is due on this, but the tool does not know who is one: it takes tax once a cut-off passes the first bracket</span></label><input type="text" id="m-salary" inputmode="decimal" required></div>
         <div class="field"><label for="m-base">Contribution base <span class="hint">leave blank to use the basic salary; set it only if your regular allowances form part of the base</span></label><input type="text" id="m-base" inputmode="decimal"></div>
         <div class="field"><label for="m-sss">SSS number</label><input type="text" id="m-sss"></div>
         <div class="field"><label for="m-ph">PhilHealth number</label><input type="text" id="m-ph"></div>
@@ -182,7 +182,7 @@
   </section>
 
   <div class="note">
-    <p><strong>A payroll calculator, not a filing service and not tax advice.</strong> It computes from the figures in your rate file and from what you typed. It does not file or pay anything, does not reproduce any agency's form, does not state a filing deadline, and does not know your company's overtime, holiday or night-differential premiums — enter those as earning lines. Check every rate, bracket and ceiling against the current SSS, PhilHealth, HDMF and BIR issuances before you pay anybody.</p>
+    <p><strong>A payroll calculator, not a filing service and not tax advice.</strong> It computes from the figures in your rate file and from what you typed. It does not file or pay anything, does not reproduce any agency's form, does not state a filing deadline, and does not know your company's overtime, holiday or night-differential premiums — enter those as earning lines. It has no setting for minimum wage earners, whose basic, overtime, holiday, night and hazard pay is exempt from withholding tax. Check every rate, bracket and ceiling against the current SSS, PhilHealth, HDMF and BIR issuances before you pay anybody.</p>
   </div>
 </main>
 

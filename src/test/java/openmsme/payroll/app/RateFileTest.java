@@ -192,6 +192,12 @@ class RateFileTest {
     }
 
     @Test
+    void aPostedCutOffCanCarryEveryFigureOfTheRateFile() {
+        Rates starter = RateFile.starter();
+        assertEquals(starter, RateFile.parse(Json.parseObject(Json.write(RateFile.toMap(starter)))));
+    }
+
+    @Test
     void replacesOnlyTheDerivedTableInASavedRateFile() throws IOException {
         String mine = oldStarter().replace("\"premiumRatePercent\": \"5.0\"", "\"premiumRatePercent\": 4.5")
                 .replace("\"verified\": false", "\"verified\": true");

@@ -110,12 +110,14 @@ class ReportsTest {
         String html = Reports.remittanceHtml(rem, employer, rates);
 
         assertTrue(html.contains("<title>Remittance schedule · March 2026"));
-        assertTrue(html.contains("Electronic collection list and Payment Reference Number (PRN)"));
+        assertTrue(html.contains("Contribution collection list (R-3) and Payment Reference Number (PRN)"));
         assertTrue(html.contains("Statement of Premium Account (SPA)"));
         assertTrue(html.contains("eSRS in Virtual Pag-IBIG for Employers"));
         assertTrue(html.contains("Circular No. 499-2026, effective 21 August 2026"));
         assertTrue(html.contains("until about 21 February 2027"));
         assertTrue(html.contains("not a form to hand in"));
+        assertFalse(html.contains("formerly"), "SSS and PhilHealth still use the names R-3 and RF-1");
+        assertTrue(html.contains("<body class=\"sheet schedule\">"), "the print style that keeps the tax column on the page");
         assertTrue(html.contains("Form 1601-C"));
         assertTrue(html.contains("RA 11199"));
         assertTrue(html.contains("RA 11223"));
@@ -130,7 +132,7 @@ class ReportsTest {
     @Test
     void writesTheRemittanceScheduleAsCsvThatLinesUp() {
         Book book = bookWithAMonth();
-        String csv = Reports.remittanceCsv(book.remittance(YearMonth.of(2026, 3), rates), rates);
+        String csv = Reports.remittanceCsv(book.remittance(YearMonth.of(2026, 3), rates));
         String[] lines = csv.split("\n");
         assertEquals(4, lines.length);
         int columns = lines[0].split(",").length;
