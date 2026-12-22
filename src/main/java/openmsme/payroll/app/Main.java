@@ -69,6 +69,10 @@ public final class Main {
                 System.out.println("    Until then every payslip is stamped DRAFT and no payroll can be posted.");
                 System.out.println();
             }
+            if (RateFile.hasDerivedTable(rates)) {
+                System.out.println("  tax table the withholding table in the rate file is not the one the BIR prints;"
+                        + " open the page to replace it");
+            }
             System.out.println("  offline   nothing is sent anywhere; stop with Ctrl-C");
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("ph-semi-monthly-payroll: " + e.getMessage());

@@ -30,6 +30,12 @@ public record Rates(Sss sss, PhilHealth philHealth, PagIbig pagIbig, Withholding
                 && pagIbig.provenance().verified() && withholding.provenance().verified();
     }
 
+    /** The same rates with another semi-monthly withholding table. */
+    public Rates withTaxTable(List<TaxBracket> table) {
+        return new Rates(sss, philHealth, pagIbig,
+                new Withholding(withholding.provenance(), table, withholding.annualBenefitExclusion()), factors);
+    }
+
     /** The tables still waiting to be checked, named for the warning the tool shows. */
     public List<String> unverified() {
         List<String> out = new ArrayList<>();

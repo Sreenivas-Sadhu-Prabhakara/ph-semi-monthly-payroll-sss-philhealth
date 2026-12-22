@@ -18,6 +18,7 @@ public final class Run {
     private final Map<String, Entry> entries = new LinkedHashMap<>();
     private LocalDate payDate;
     private LocalDate postedOn;
+    private List<Rates.TaxBracket> taxTable;
 
     public Run(Period period) {
         this.period = period;
@@ -33,6 +34,15 @@ public final class Run {
 
     public LocalDate postedOn() {
         return postedOn;
+    }
+
+    /** The withholding table this posted run keeps although the rate file has moved on; null for the rate file's. */
+    public List<Rates.TaxBracket> taxTable() {
+        return taxTable;
+    }
+
+    public void keepTaxTable(List<Rates.TaxBracket> table) {
+        this.taxTable = table;
     }
 
     public boolean posted() {
@@ -89,8 +99,10 @@ public final class Run {
         this.postedOn = on;
     }
 
+    /** Makes the run a draft again, worked out with the tables now in the rate file. */
     public void reopen() {
         this.postedOn = null;
+        this.taxTable = null;
     }
 
     public void restore(List<Entry> loaded, LocalDate payDate, LocalDate postedOn) {

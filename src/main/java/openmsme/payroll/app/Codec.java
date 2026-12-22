@@ -127,6 +127,13 @@ final class Codec {
             entries.add(entry(e));
         }
         m.put("entries", entries);
+        if (r.taxTable() != null) {
+            List<Object> table = new ArrayList<>();
+            for (Rates.TaxBracket b : r.taxTable()) {
+                table.add(List.of(b.over(), b.fixedTax(), b.ratePercent().toPlainString()));
+            }
+            m.put("taxTable", table);
+        }
         return m;
     }
 
@@ -137,6 +144,9 @@ final class Codec {
             entries.add(entry(asMap(o)));
         }
         r.restore(entries, date(m, "payDate"), date(m, "postedOn"));
+        if (m.containsKey("taxTable")) {
+            r.keepTaxTable(RateFile.taxTable(m, "taxTable"));
+        }
         return r;
     }
 
@@ -242,12 +252,10 @@ final class Codec {
         Map<String, Object> wt = provenance(r.withholding().provenance(), "brackets",
                 r.withholding().semiMonthly().size());
         wt.put("annualBenefitExclusion", Money.format(r.withholding().annualBenefitExclusion()));
-        List<Object> brackets = new ArrayList<>();
-        for (Rates.TaxBracket b : r.withholding().semiMonthly()) {
-            brackets.add(Map.of("over", Money.format(b.over()), "fixedTax", Money.format(b.fixedTax()),
-                    "ratePercent", b.ratePercent().toPlainString()));
+        wt.put("table", taxTableView(r));
+        if (RateFile.hasDerivedTable(r)) {
+            wt.put("printedTable", taxTableView(RateFile.starter()));
         }
-        wt.put("table", brackets);
         m.put("withholding", wt);
         m.put("workingDaysPerYear", r.factors().workingDaysPerYear());
         m.put("contributionHalf", r.factors().contributionHalf().name());
@@ -258,6 +266,15 @@ final class Codec {
         }
         m.put("reports", reports);
         return m;
+    }
+
+    private static List<Object> taxTableView(Rates r) {
+        List<Object> brackets = new ArrayList<>();
+        for (Rates.TaxBracket b : r.withholding().semiMonthly()) {
+            brackets.add(Map.of("over", Money.format(b.over()), "fixedTax", Money.format(b.fixedTax()),
+                    "ratePercent", b.ratePercent().toPlainString()));
+        }
+        return brackets;
     }
 
     private static Map<String, Object> provenance(Rates.Provenance p, String extraKey, Object extraValue) {
@@ -347,7 +364,13 @@ final class Codec {
         totals.put("net", Money.format(r.totalNet()));
         m.put("totals", totals);
         m.put("contributions", contributions(r.totalContributions()));
-        m.put("warnings", new ArrayList<Object>(r.warnings()));
+        List<Object> warnings = new ArrayList<>(r.warnings());
+        if (run != null && run.taxTable() != null) {
+            warnings.add("This cut-off keeps the tax it was posted with, from the withholding table your rate file had"
+                    + " then. If you reopen it, its tax is worked out again with the table there now and can change"
+                    + " by a few centavos.");
+        }
+        m.put("warnings", warnings);
         m.put("entryCount", run == null ? 0 : run.entries().size());
         return m;
     }
@@ -388,6 +411,7 @@ final class Codec {
                     "amount", Money.format(amounts[i])));
         }
         m.put("filings", filings);
+        m.put("filingNotes", new ArrayList<Object>(Reports.FILING_NOTES));
         return m;
     }
 

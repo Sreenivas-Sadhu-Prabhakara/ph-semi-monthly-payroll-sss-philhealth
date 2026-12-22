@@ -98,6 +98,7 @@
       byId("data-file").textContent = s.dataFile;
       byId("rate-file").textContent = s.rateFile;
       drawRateBanner();
+      drawTaxBanner();
       drawRateTables();
       drawEmployer();
       drawPeople();
@@ -117,6 +118,48 @@
       + " can be posted."));
     var code = el("code", "", " " + state.rateFile);
     b.appendChild(code);
+  }
+
+  /* The withholding table earlier versions put in the rate file is not the one the BIR prints. */
+  function drawTaxBanner() {
+    var b = byId("tax-banner");
+    clear(b);
+    var printed = state.rates.withholding.printedTable;
+    b.hidden = !printed;
+    if (!printed) return;
+    b.appendChild(el("strong", "", "The withholding tax table in your rate file is not the one the BIR prints."));
+    b.appendChild(document.createTextNode(" An earlier version of this tool put it there: the yearly table divided by"
+      + " 24. The BIR's own semi-monthly table has applied since 1 January 2023 (Revenue Regulations No. 11-2018,"
+      + " Annex E). Your table takes up to 7 centavos too much from each taxed person at each cut-off."));
+    var table = el("table", "board");
+    table.appendChild(row(["Rate", "Your file", "BIR"], "head"));
+    state.rates.withholding.table.forEach(function (o, i) {
+      if (i) table.appendChild(row([o.ratePercent + "%", o.fixedTax + " on " + o.over,
+        printed[i].fixedTax + " on " + printed[i].over]));
+    });
+    var wrap = el("div", "tablewrap");
+    wrap.tabIndex = 0;
+    wrap.appendChild(table);
+    b.appendChild(wrap);
+    var p = el("p", "", "Check the BIR rows against ");
+    var a = el("a", "", "Annex E on the BIR site");
+    a.href = "https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    p.appendChild(a);
+    p.appendChild(document.createTextNode(". The button changes only this table in your rate file. Cut-offs you have"
+      + " posted keep their tax. Cut-offs still in draft are worked out again with the BIR table."));
+    b.appendChild(p);
+    b.appendChild(button("Use the BIR's printed table", function () {
+      api("POST", "/api/rates/printed-tax-table", {})
+        .then(loadState)
+        .then(function () { return payroll ? openPayroll(payroll.period) : null; })
+        .then(function () {
+          byId("remittance-body").hidden = true;
+          flash("Your rate file now has the BIR's printed withholding table.", "ok");
+        })
+        .catch(fail);
+    }, "btn primary"));
   }
 
   function rateCard(title, prov, pairs) {
@@ -165,6 +208,7 @@
       r.withholding.verified ? "checked" : "not checked"));
     wt.appendChild(h);
     wt.appendChild(el("p", "hint", r.withholding.source));
+    if (r.withholding.effective) wt.appendChild(el("p", "hint", "Effectivity on file: " + r.withholding.effective));
     var table = el("table", "board");
     table.appendChild(row(["Compensation over", "Tax", "Plus, on the excess"], "head"));
     r.withholding.table.forEach(function (b) {
@@ -522,10 +566,14 @@
 
     var filings = byId("filings");
     clear(filings);
-    filings.appendChild(row(["Agency", "Report", "Total to remit", "Authority on file"], "head"));
+    filings.appendChild(row(["Agency", "Check against", "Total to remit", "Authority on file"], "head"));
     remittance.filings.forEach(function (f) {
       filings.appendChild(row([f.agency, f.report, num(f.amount), f.authority]));
     });
+
+    var notes = byId("filing-notes");
+    clear(notes);
+    remittance.filingNotes.forEach(function (n) { notes.appendChild(el("p", "hint", n)); });
 
     byId("remittance-html").href = "/api/remittance.html" + q({ month: remittance.month });
     byId("remittance-csv").href = "/api/remittance.csv" + q({ month: remittance.month });

@@ -28,7 +28,7 @@
   <section class="hero">
     <p class="eyebrow">Services · micro-enterprises · Philippines</p>
     <h1>Semi-monthly payroll, with the contributions you can check</h1>
-    <p class="lede">Basic pay for the cut-off, unpaid days, overtime and allowances, the three mandatory contributions and the withholding tax — then payslips, the payroll register, and one monthly schedule for the R-3, RF-1, MCRF and Form 1601-C. <strong>Every rate, bracket and ceiling comes from your own rate file</strong>, not from anything built into this program.</p>
+    <p class="lede">Basic pay for the cut-off, unpaid days, overtime and allowances, the three mandatory contributions and the withholding tax — then payslips, the payroll register, and one monthly schedule to check against My.SSS, PhilHealth's EPRS and Pag-IBIG's eSRS and to fill in Form 1601-C. <strong>Every rate, bracket and ceiling comes from your own rate file</strong>, not from anything built into this program.</p>
     <div class="who">
       <span class="pill">Micro-employers, bookkeepers, HR of 5–50 people</span>
       <span class="pill reg">SSS · PhilHealth · Pag-IBIG · BIR withholding</span>
@@ -37,6 +37,7 @@
   </section>
 
   <div class="banner" id="rate-banner" role="status" hidden></div>
+  <div class="banner" id="tax-banner" hidden></div>
   <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
 
   <nav class="tabs" id="tabs">
@@ -147,7 +148,7 @@
   <!-- ---------- remittance ---------- -->
   <section class="panel view" id="view-remittance" hidden>
     <h2>Monthly remittance schedule</h2>
-    <p class="hint">Payroll is semi-monthly but the schedules are filed per month, so both cut-offs are added together here.</p>
+    <p class="hint">Payroll is semi-monthly but contributions are reported per month, so both cut-offs are added together here.</p>
     <form id="remittance-form" class="grid3">
       <div class="field"><label for="r-month">Month</label><input type="month" id="r-month" required></div>
       <div class="btnrow"><button class="btn primary" type="submit">Open</button></div>
@@ -155,9 +156,9 @@
     <div id="remittance-body" hidden>
       <div class="result-primary" id="remittance-verdict"></div>
       <div tabindex="0" class="tablewrap"><table class="board" id="remittance"></table></div>
-      <h3>What to file</h3>
+      <h3>Where to file</h3>
       <div tabindex="0" class="tablewrap"><table class="board" id="filings"></table></div>
-      <p class="hint"><strong>Filing deadlines are not in this tool.</strong> The SSS, PhilHealth and Pag-IBIG due dates depend on your employer number or group and they change — read each one off the current circular.</p>
+      <div id="filing-notes"></div>
       <div class="btnrow">
         <a class="btn primary" id="remittance-html" target="_blank" rel="noopener">Open printable schedule</a>
         <a class="btn ghost" id="remittance-csv">Download CSV</a>

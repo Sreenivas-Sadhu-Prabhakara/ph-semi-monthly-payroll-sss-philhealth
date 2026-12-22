@@ -46,7 +46,8 @@ class ServerTest {
 
     private void startWith(Rates rates) throws IOException {
         Clock clock = Clock.fixed(Instant.parse("2026-04-01T06:00:00Z"), ZoneOffset.UTC);
-        server = new Server(Store.open(dir.resolve("data.json")), rates, "rates.json", clock,
+        server = new Server(Store.open(dir.resolve("data.json")), rates,
+                dir.resolve("rates.json").toString(), clock,
                 new InetSocketAddress("127.0.0.1", 0));
         server.start();
         base = "http://127.0.0.1:" + server.address().getPort();
@@ -136,7 +137,7 @@ class ServerTest {
 
         HttpResponse<String> rem = call("GET", "/api/remittance?month=2026-03", null);
         assertEquals(200, rem.statusCode(), rem.body());
-        assertTrue(rem.body().contains("R-3 contribution collection list"));
+        assertTrue(rem.body().contains("Electronic collection list and Payment Reference Number"));
         assertTrue(call("GET", "/api/remittance.html?month=2026-03", null).body().contains("Form 1601-C"));
         assertTrue(call("GET", "/api/remittance.csv?month=2026-03", null).body().contains("tax_withheld"));
 
@@ -169,6 +170,57 @@ class ServerTest {
                 .get("rates"));
         assertEquals(Boolean.FALSE, rates.get("verified"));
         assertEquals(List.of("SSS", "PhilHealth", "Pag-IBIG", "BIR withholding"), rates.get("unverified"));
+    }
+
+    private String tax(String period) throws Exception {
+        Map<String, Object> run = Json.parseObject(call("GET", "/api/payroll?period=" + period, null).body());
+        return (String) Codec.asMap(((List<?>) run.get("payslips")).get(0)).get("withholdingTax");
+    }
+
+    @Test
+    void offersThePrintedTaxTableAndLeavesPostedCutOffsAsTheyWere() throws Exception {
+        server.stop();
+        Path file = dir.resolve("rates.json");
+        Files.writeString(file, RateFileTest.oldStarter().replace("\"verified\": false", "\"verified\": true"));
+        startWith(RateFile.load(file));
+
+        assertEquals(200, call("POST", "/api/employee",
+                "{\"name\":\"Maria Santos\",\"monthlyBasicSalary\":\"100000\"}").statusCode());
+        for (String p : List.of("2026-12-H1", "2026-12-H2")) {
+            assertEquals(200, call("POST", "/api/payroll/everyone?period=" + p, "{}").statusCode());
+            assertEquals(200, call("PUT", "/api/payroll?period=" + p, "{\"payDate\":\"2026-12-31\"}").statusCode());
+        }
+        assertEquals(200, call("POST", "/api/payroll/post?period=2026-12-H1", "{}").statusCode());
+        assertFalse(Files.readString(dir.resolve("data.json")).contains("taxTable"), "as an earlier version saved it");
+
+        // The saved table stays in use until the employer takes the other one, and the page can say so.
+        Map<String, Object> w = Codec.asMap(Codec.asMap(Json.parseObject(call("GET", "/api/state", null).body())
+                .get("rates")).get("withholding"));
+        assertTrue(w.containsKey("printedTable"));
+        assertEquals("8,437.50", tax("2026-12-H1"));
+        String slip = call("GET", "/api/payslip.html?period=2026-12-H1&employee=E1", null).body();
+        String csv = call("GET", "/api/register.csv?period=2026-12-H1", null).body();
+        String draft = tax("2026-12-H2");
+
+        HttpResponse<String> taken = call("POST", "/api/rates/printed-tax-table", "{}");
+        assertEquals(200, taken.statusCode(), taken.body());
+        assertFalse(taken.body().contains("printedTable"));
+        assertFalse(RateFile.hasDerivedTable(RateFile.load(file)));
+        assertFalse(tax("2026-12-H2").equals(draft), "a draft uses the table now on file");
+        assertEquals("8,437.50", tax("2026-12-H1"));
+        assertEquals(409, call("POST", "/api/rates/printed-tax-table", "{}").statusCode());
+
+        // Still so after a restart.
+        server.stop();
+        startWith(RateFile.load(file));
+        assertEquals("8,437.50", tax("2026-12-H1"));
+        assertEquals(slip, call("GET", "/api/payslip.html?period=2026-12-H1&employee=E1", null).body());
+        assertEquals(csv, call("GET", "/api/register.csv?period=2026-12-H1", null).body());
+        assertTrue(call("GET", "/api/payroll?period=2026-12-H1", null).body().contains("keeps the tax it was posted with"));
+
+        String reopened = call("POST", "/api/payroll/reopen?period=2026-12-H1", "{}").body();
+        assertFalse(reopened.contains("keeps the tax it was posted with"));
+        assertEquals("8,437.45", tax("2026-12-H1"));
     }
 
     @Test

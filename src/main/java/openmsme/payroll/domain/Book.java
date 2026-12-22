@@ -116,6 +116,21 @@ public final class Book {
         return Money.check(total);
     }
 
+    /** The rates a cut-off is worked out with: a posted one may keep the tax table it was posted with. */
+    public Rates ratesFor(Period period, Rates rates) {
+        Run run = runs.get(period.key());
+        return run == null || run.taxTable() == null ? rates : rates.withTaxTable(run.taxTable());
+    }
+
+    /** Ties every posted cut-off to the table it was posted with, before the rate file gets another. */
+    public void keepPostedTaxTable(Rates rates) {
+        for (Run r : runs.values()) {
+            if (r.posted() && r.taxTable() == null) {
+                r.keepTaxTable(rates.withholding().semiMonthly());
+            }
+        }
+    }
+
     /** Every payslip of one cut-off, in employee order. */
     public Register register(Period period, Rates rates) {
         Run run = runs.get(period.key());
@@ -126,7 +141,8 @@ public final class Book {
                 if (emp == null) {
                     continue;
                 }
-                slips.add(Payslip.of(rates, emp, period, entry, benefitsYearToDate(entry.employeeId(), period)));
+                slips.add(Payslip.of(ratesFor(period, rates), emp, period, entry,
+                        benefitsYearToDate(entry.employeeId(), period)));
             }
         }
         return new Register(period, run == null ? null : run.payDate(), run != null && run.posted(),
@@ -139,7 +155,8 @@ public final class Book {
         if (entry == null) {
             throw new IllegalArgumentException("employee " + employeeId + " is not on payroll " + period.key());
         }
-        return Payslip.of(rates, employee(employeeId), period, entry, benefitsYearToDate(employeeId, period));
+        return Payslip.of(ratesFor(period, rates), employee(employeeId), period, entry,
+                benefitsYearToDate(employeeId, period));
     }
 
     public void post(Period period, Rates rates, LocalDate on) {

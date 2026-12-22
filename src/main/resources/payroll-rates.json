@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "warning": "STARTER FILE, NOT AN OFFICIAL SCHEDULE. Every amount below is in centavos and every one of them is a parameter you edit. The figures shipped here were laid out so the tool runs; they were not read off any circular. Open the current SSS, PhilHealth, HDMF and BIR issuances, replace the figures, then set that section's \"verified\" to true. The tool marks every payslip DRAFT and refuses to post a payroll until all four sections say true.",
+  "warning": "STARTER FILE, NOT AN OFFICIAL SCHEDULE. Every amount below is in centavos and every one of them is a parameter you edit. The withholding table is the BIR's printed one for pay from 1 January 2023. The other figures were laid out so the tool runs; they were not read off any circular. Open the current SSS, PhilHealth, HDMF and BIR issuances, check or replace the figures, then set that section's \"verified\" to true. The tool marks every payslip DRAFT and refuses to post a payroll until all four sections say true.",
   "sss": {
     "verified": false,
     "source": "SSS contribution schedule issued under the Social Security Act of 2018 (RA 11199). VERIFY against the current circular before you run a payroll of record.",
@@ -107,16 +107,16 @@
   "withholding": {
     "verified": false,
     "source": "Revised withholding tax table on compensation under the National Internal Revenue Code as amended by RA 10963 (TRAIN), implemented by Revenue Regulations No. 11-2018. VERIFY against the current circular before you run a payroll of record.",
-    "effective": "unknown \u2014 write the issuance and its effectivity here",
-    "note": "Tax = fixedTax + ratePercent of the compensation over \"over\". The brackets below were DERIVED by dividing the yearly table in Section 24(A)(2) of the Code by 24; the BIR's printed semi-monthly table rounds the bracket floors and the fixed amounts, so replace these with the printed figures.",
+    "effective": "1 January 2023 and onwards (Annex E of Revenue Regulations No. 11-2018)",
+    "note": "Tax = fixedTax + ratePercent of the compensation over \"over\". The brackets below are the semi-monthly rows the BIR prints in Annex E of Revenue Regulations No. 11-2018, read on 22 December 2026 at https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf . A different table applied to pay before 2023.",
     "columns": ["over", "fixedTax", "ratePercent"],
     "semiMonthly": [
       [0, 0, "0"],
-      [1041667, 0, "15"],
-      [1666667, 93750, "20"],
-      [3333333, 427083, "25"],
-      [8333333, 1677083, "30"],
-      [33333333, 9177083, "35"]
+      [1041700, 0, "15"],
+      [1666700, 93750, "20"],
+      [3333300, 427070, "25"],
+      [8333300, 1677070, "30"],
+      [33333300, 9177070, "35"]
     ],
     "annualBenefitExclusion": 9000000,
     "annualBenefitExclusionNote": "13th-month pay and other benefits are excluded from gross compensation income up to this amount in a calendar year under Section 32(B) of the Code as amended by RA 10963; the excess is taxable. VERIFY against the current circular before you run a payroll of record."

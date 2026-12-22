@@ -7,6 +7,8 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -40,7 +42,7 @@ final class Server {
     private static final int MAX_BODY = 1 << 20;
 
     private final Store store;
-    private final Rates rates;
+    private volatile Rates rates;
     private final Clock clock;
     private final HttpServer http;
     private final String ratesPath;
@@ -206,7 +208,7 @@ final class Server {
                 Period p = period(q);
                 String id = require(q, "employee");
                 String html = store.read(book -> Reports.payslipHtml(book.payslip(p, id, rates),
-                        book.employer(), rates));
+                        book.employer(), book.ratesFor(p, rates)));
                 send(ex, 200, "text/html; charset=utf-8", html);
             }
             case "GET /api/register.csv" -> {
@@ -229,6 +231,10 @@ final class Server {
                 attachment(ex, "remittance-" + m + ".csv");
                 send(ex, 200, "text/csv; charset=utf-8", csv);
             }
+            case "POST /api/rates/printed-tax-table" -> {
+                usePrintedTaxTable();
+                sendJson(ex, 200, state());
+            }
             // Shows what the shipped tables would compute for one monthly salary, with no employee on file.
             case "GET /api/preview" -> {
                 long monthly = Money.parse(q.getOrDefault("monthly", "0"));
@@ -245,6 +251,19 @@ final class Server {
             }
             default -> sendError(ex, 404, "no such endpoint: " + method + " " + path);
         }
+    }
+
+    /** Posted cut-offs are tied to the old table before the file changes, so their figures stay as they were. */
+    private void usePrintedTaxTable() throws IOException {
+        Path file = Path.of(ratesPath);
+        try {
+            String text = RateFile.withPrintedTable(Files.readString(file, StandardCharsets.UTF_8));
+            store.update(book -> book.keepPostedTaxTable(rates));
+            Store.save(file, text);
+        } catch (IOException e) {
+            throw new IllegalStateException("the rate file could not be changed, so the old table is still in use: " + e);
+        }
+        rates = RateFile.load(file);
     }
 
     private Map<String, Object> state() {

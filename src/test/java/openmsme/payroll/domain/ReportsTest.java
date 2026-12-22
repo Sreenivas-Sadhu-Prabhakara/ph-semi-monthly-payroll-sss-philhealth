@@ -110,9 +110,12 @@ class ReportsTest {
         String html = Reports.remittanceHtml(rem, employer, rates);
 
         assertTrue(html.contains("<title>Remittance schedule · March 2026"));
-        assertTrue(html.contains("R-3 contribution collection list"));
-        assertTrue(html.contains("RF-1 employer&#39;s remittance report"));
-        assertTrue(html.contains("MCRF membership contribution remittance form"));
+        assertTrue(html.contains("Electronic collection list and Payment Reference Number (PRN)"));
+        assertTrue(html.contains("Statement of Premium Account (SPA)"));
+        assertTrue(html.contains("eSRS in Virtual Pag-IBIG for Employers"));
+        assertTrue(html.contains("Circular No. 499-2026, effective 21 August 2026"));
+        assertTrue(html.contains("until about 21 February 2027"));
+        assertTrue(html.contains("not a form to hand in"));
         assertTrue(html.contains("Form 1601-C"));
         assertTrue(html.contains("RA 11199"));
         assertTrue(html.contains("RA 11223"));

@@ -152,16 +152,35 @@ public final class Reports {
 
     // ---------- monthly remittance schedule ----------
 
-    /** The four monthly reports a Philippine employer files, as named by the agencies. */
+    /**
+     * Where the month's figures go, as read on 22 December 2026. Employers no longer send in the
+     * paper R-3, RF-1 and MCRF; each list is made in the agency's own portal.
+     *
+     * <p>Pag-IBIG: Circular No. 499-2026, effective 21 August 2026, reproduced at
+     * https://www.grantthornton.com.ph/technical-alerts/outsourcing-alert/2026/digitalization-of-employer-transactions-and-remittances-through-virtual-pag-ibig-via-the-electronic-submission-of-remittance-schedule-esrs-facility/
+     * SSS and PhilHealth: https://sweldoph.com/guides/payroll-remittance-deadlines-2026 (a guide, not the agencies).
+     */
     public static final List<String[]> REPORTS = List.of(
-            new String[] {"SSS", "R-3 contribution collection list",
+            new String[] {"SSS", "Electronic collection list and Payment Reference Number (PRN), made in your My.SSS"
+                    + " employer account; formerly the R-3",
                 "Social Security Act of 2018 (RA 11199)"},
-            new String[] {"PhilHealth", "RF-1 employer's remittance report",
+            new String[] {"PhilHealth", "Statement of Premium Account (SPA), made in PhilHealth's EPRS; formerly the RF-1",
                 "Universal Health Care Act (RA 11223)"},
-            new String[] {"Pag-IBIG (HDMF)", "MCRF membership contribution remittance form",
-                "Home Development Mutual Fund Law of 2009 (RA 9679)"},
+            new String[] {"Pag-IBIG (HDMF)", "Remittance schedule sent through eSRS in Virtual Pag-IBIG for Employers; formerly the MCRF",
+                "Home Development Mutual Fund Law of 2009 (RA 9679); Pag-IBIG Circular No. 499-2026"},
             new String[] {"BIR", "Form 1601-C monthly remittance return of income taxes withheld on compensation",
                 "National Internal Revenue Code, as amended by RA 10963 (TRAIN)"});
+
+    /** Shown under the table above, on screen and on paper. */
+    public static final List<String> FILING_NOTES = List.of(
+            "This is a schedule for checking, not a form to hand in. Compare these figures with the list each portal"
+                    + " makes before you pay.",
+            "Pag-IBIG: every employer has to use eSRS under Circular No. 499-2026, effective 21 August 2026. Its"
+                    + " branches still take payment over the counter for six months, until about 21 February 2027,"
+                    + " unless Pag-IBIG extends this. After that you need a PRN from eSRS before you pay, and earlier"
+                    + " due dates apply.",
+            "Filing deadlines are not in this tool. Use the due date shown in your own My.SSS, EPRS and Virtual"
+                    + " Pag-IBIG accounts.");
 
     public static String remittanceHtml(Remittance rem, Employer employer, Rates rates) {
         StringBuilder b = new StringBuilder(8192);
@@ -222,17 +241,18 @@ public final class Reports {
                 .append("</th><th></th><th>").append(Money.format(rem.totalTax())).append("</th></tr>\n");
         b.append("</tbody>\n</table>\n");
 
-        b.append("<h2>What to file</h2>\n<table class=\"index\">\n<thead><tr><th>Agency</th><th>Report</th>")
+        b.append("<h2>Where to file</h2>\n<table class=\"index\">\n<thead><tr><th>Agency</th><th>Check against</th>")
                 .append("<th>Total to remit</th><th>Authority on file</th></tr></thead>\n<tbody>\n");
         report(b, 0, Money.format(t.sssTotal()));
         report(b, 1, Money.format(t.philHealthTotal()));
         report(b, 2, Money.format(t.pagIbigTotal()));
         report(b, 3, Money.format(rem.totalTax()));
         b.append("</tbody>\n</table>\n");
-        b.append("<p class=\"legend\">The amounts above are the employee and employer shares added together, ")
-                .append("as the collection lists ask for them. <strong>Filing deadlines are not in this tool</strong>")
-                .append(" — the SSS, PhilHealth and Pag-IBIG due dates depend on the employer number or group, and ")
-                .append("they change: read each off the current circular. ").append(esc(VERIFY)).append("</p>\n");
+        b.append("<p class=\"legend\">The amounts above are the employee and employer shares added together. ")
+                .append(esc(VERIFY)).append("</p>\n");
+        for (String note : FILING_NOTES) {
+            b.append("<p class=\"legend\">").append(esc(note)).append("</p>\n");
+        }
         b.append("</main>\n</body>\n</html>\n");
         return b.toString();
     }

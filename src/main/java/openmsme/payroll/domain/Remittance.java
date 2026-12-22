@@ -9,15 +9,13 @@ import java.util.Locale;
  * One month of statutory remittances, built by adding both cut-offs together,
  * because the schedules are filed per month even when payroll is semi-monthly.
  *
- * <p>The columns are the ones the four monthly reports ask for:
- * the <strong>SSS contribution collection list (R-3)</strong>,
- * the <strong>PhilHealth employer's remittance report (RF-1)</strong>,
- * the <strong>Pag-IBIG membership contribution remittance form (MCRF)</strong>,
- * and <strong>BIR Form 1601-C</strong>, the monthly remittance return of income
- * taxes withheld on compensation. The tool prints the figures; it does not
- * reproduce any agency's form, and the filing deadline of each is not in the
- * tool because every one of them depends on the employer's own number or group
- * — read it off the current circular.
+ * <p>The figures are for checking against the lists the employer makes online:
+ * the SSS electronic collection list in My.SSS, the PhilHealth Statement of
+ * Premium Account in EPRS and the Pag-IBIG schedule in eSRS (see
+ * {@link Reports#REPORTS}); and for <strong>BIR Form 1601-C</strong>, the monthly
+ * remittance return of income taxes withheld on compensation. The tool does not
+ * reproduce any agency's form, and states no filing deadline: each portal shows
+ * the employer's own due date.
  *
  * @param posted true only when both cut-offs of the month have been posted
  */

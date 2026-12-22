@@ -64,7 +64,7 @@ final class Store {
             String before = Json.write(Codec.book(book));
             try {
                 T out = fn.apply(book);
-                save(Json.pretty(Codec.book(book)));
+                save(path, Json.pretty(Codec.book(book)));
                 return out;
             } catch (RuntimeException | IOException e) {
                 book = Codec.book(Json.parseObject(before));
@@ -82,7 +82,7 @@ final class Store {
         });
     }
 
-    private void save(String content) throws IOException {
+    static void save(Path path, String content) throws IOException {
         Path dir = path.getParent();
         if (dir != null) {
             Files.createDirectories(dir);

@@ -148,4 +148,4 @@ p a, li a, dd a, td a, .note a { text-decoration: underline; text-underline-offs
 :root { --tool-text: color-mix(in srgb, var(--tool) 82%, black); }
 
 /* The top bar stays on one line on a phone: the small tag gives way, names and links do not wrap. */
-@media (max-width: 480px) { .topbar .tag { display: none; } .topbar .brand, .topbar a.home, .themer { white-space: nowrap; } }
+@media (max-width: 480px) { .topbar .wrap { gap:8px; } .topbar .tag { display: none; } .topbar .brand, .topbar a.home, .themer { white-space: nowrap; } }

@@ -1,6 +1,6 @@
 # PH Semi-Monthly Payroll (SSS / PhilHealth / Pag-IBIG + withholding)
 
-Semi-monthly Philippine payroll for a micro-employer: basic pay per cut-off, unpaid days, overtime and allowances, the three mandatory contributions and the BIR withholding tax, printable payslips, the payroll register, and one monthly remittance schedule for the **R-3**, **RF-1**, **MCRF** and **BIR Form 1601-C**.
+Semi-monthly Philippine payroll for a micro-employer: basic pay per cut-off, unpaid days, overtime and allowances, the three mandatory contributions and the BIR withholding tax, printable payslips, the payroll register, and one monthly remittance schedule to check against **My.SSS**, PhilHealth's **EPRS** and Pag-IBIG's **eSRS**, and to fill in **BIR Form 1601-C**.
 
 **Every rate, bracket, ceiling and floor is a parameter in a rate file you edit — none of them is compiled into the program.** SSS, PhilHealth and HDMF reissue their schedules most years, so a table built into a payroll program is wrong within a year of being written. This one ships a *starter* file with every section marked `"verified": false`; until you have checked each table against the current circular and set it to `true`, every payslip is stamped **DRAFT** and no payroll can be posted.
 
@@ -16,7 +16,7 @@ Part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/) — 
 - **13th-month pay and other benefits** tracked against the yearly exclusion, counting what the same employee was already paid earlier in the calendar year, so only the excess is taxed.
 - **Printable payslip** that shows every step, including which withholding bracket was used and which SSS row, so an employee can check it.
 - **Payroll register** on screen and as CSV.
-- **Monthly remittance schedule** — both cut-offs added together, per employee, with the SSS number, MSC, PhilHealth number, Pag-IBIG MID and TIN, and the totals for each report. Printable, and as CSV.
+- **Monthly remittance schedule** — both cut-offs added together, per employee, with the SSS number, MSC, PhilHealth number, Pag-IBIG MID and TIN, and the totals for each agency. Printable, and as CSV.
 - **Posting** freezes a cut-off. It is refused on an empty run, without a pay date, while any payslip would pay out less than nothing, or while any rate table is still unverified.
 
 Nothing is sent anywhere. No account, no telemetry, no update check, no third-party script or font, no connection to any agency's portal.
@@ -32,14 +32,21 @@ Philippine micro-enterprises, bookkeepers, and the HR or admin person of a 5–5
 | SSS contribution schedule: monthly compensation → monthly salary credit → employee, employer, EC and mandatory provident fund columns | SSS contribution schedule issued under the **Social Security Act of 2018 (RA 11199)** |
 | PhilHealth premium: a rate on monthly basic salary between an income floor and an income ceiling, shared between employee and employer | PhilHealth premium contribution schedule under the **Universal Health Care Act (RA 11223)**, set by annual PhilHealth Circular |
 | Pag-IBIG membership contribution: a lower and an upper employee rate either side of a band ceiling, an employer rate, and a maximum fund salary | HDMF membership contribution rates under the **Home Development Mutual Fund Law of 2009 (RA 9679)**, set by HDMF circular |
-| Withholding tax on compensation, semi-monthly brackets: fixed tax + a rate on the excess | Revised withholding tax table under the **National Internal Revenue Code as amended by RA 10963 (TRAIN)**, implemented by **Revenue Regulations No. 11-2018** |
+| Withholding tax on compensation, semi-monthly brackets: fixed tax + a rate on the excess | Revised withholding tax table under the **National Internal Revenue Code as amended by RA 10963 (TRAIN)**, implemented by **Revenue Regulations No. 11-2018**. The starter file carries the semi-monthly rows printed in its [Annex E](https://bir-cdn.bir.gov.ph/local/pdf/Annex%20E%20RR%2011-2018.pdf), effective 1 January 2023 and onwards (read 22 December 2026) |
 | The employee's mandatory SSS, PhilHealth and Pag-IBIG contributions come out of gross compensation before the withholding table is read | Exclusions from gross income, **Section 32(B)** of the National Internal Revenue Code |
 | 13th-month pay and other benefits excluded up to a yearly amount; the excess is taxable | **Section 32(B)** of the Code as amended by **RA 10963 (TRAIN)** — the amount is a parameter |
-| Monthly reports the schedule is built for | SSS **R-3** contribution collection list · PhilHealth **RF-1** employer's remittance report · Pag-IBIG **MCRF** membership contribution remittance form · BIR **Form 1601-C**, monthly remittance return of income taxes withheld on compensation |
+| SSS: the monthly figures to check against the electronic collection list and Payment Reference Number (PRN) made in the My.SSS employer account; formerly the R-3 | [Sweldo PH guide](https://sweldoph.com/guides/payroll-remittance-deadlines-2026), as of July 2026; not read on an SSS page |
+| PhilHealth: the monthly figures to check against the Statement of Premium Account (SPA) made in EPRS; formerly the RF-1 | The same guide; not read on a PhilHealth page |
+| Pag-IBIG: the monthly figures to check against the schedule sent through eSRS in Virtual Pag-IBIG for Employers; formerly the MCRF. Branches take payment over the counter until about 21 February 2027, unless Pag-IBIG extends this; after that a PRN from eSRS comes first and earlier due dates apply | **Pag-IBIG Circular No. 499-2026**, effective 21 August 2026, as [reproduced by Grant Thornton](https://www.grantthornton.com.ph/technical-alerts/outsourcing-alert/2026/digitalization-of-employer-transactions-and-remittances-through-virtual-pag-ibig-via-the-electronic-submission-of-remittance-schedule-esrs-facility/) on 9 September 2026; the circular itself was not read |
+| Tax withheld for the month | BIR **Form 1601-C**, monthly remittance return of income taxes withheld on compensation |
 
-> **Verify against the current circular.** Every figure above lives in `payroll-rates.json`, not in the code. The starter file ships with placeholder figures that were *laid out so the tool runs* — they were not read off any circular, and the file says so on its first line. Open the current SSS, PhilHealth, HDMF and BIR issuances, replace the figures, write the circular number into each section's `effective` field, then set `"verified": true`.
+> **Verify against the current circular.** Every figure above lives in `payroll-rates.json`, not in the code. The withholding rows in the starter file are the BIR's printed ones. The SSS, PhilHealth and Pag-IBIG figures are placeholders *laid out so the tool runs* — they were not read off any circular, and the file says so on its first line. Open the current SSS, PhilHealth, HDMF and BIR issuances, check or replace the figures, write the circular number into each section's `effective` field, then set `"verified": true`.
 
-**Filing deadlines are deliberately not in this tool.** The SSS, PhilHealth and Pag-IBIG due dates depend on your employer number or group and they change. The tool prints the amounts; you read the deadline off the current circular.
+**Filing deadlines are deliberately not in this tool.** The tool prints the amounts; use the due date shown in your own My.SSS, EPRS and Virtual Pag-IBIG accounts.
+
+## If you used this tool before 22 December 2026
+
+The starter rate file used to carry semi-monthly withholding rows worked out as the yearly table divided by 24. They are not the rows the BIR prints, and they take up to 7 centavos too much from each taxed person at each cut-off. Your rate file is yours, so an update does not change it. When it still has the old rows, the tool shows them beside the BIR's and one button replaces them. Nothing else in the file changes. Use the button rather than editing the file: it makes cut-offs already posted keep the tax they were posted with. Drafts, and a posted cut-off you reopen, are worked out with the table now in the file.
 
 ## The rate file
 
@@ -61,7 +68,7 @@ Philippine micro-enterprises, bookkeepers, and the HR or admin person of a 5–5
                   "employeeRateUpperPercent": "2.0", "employerRatePercent": "2.0",
                   "maximumFundSalary": 1000000, ... },
   "withholding": { "columns": ["over", "fixedTax", "ratePercent"],
-                   "semiMonthly": [[0, 0, "0"], [1041667, 0, "15"], ...],
+                   "semiMonthly": [[0, 0, "0"], [1041700, 0, "15"], ...],
                    "annualBenefitExclusion": 9000000, ... },
   "factors": { "workingDaysPerYear": 313, "contributionHalf": "SECOND" }
 }
@@ -102,8 +109,9 @@ Layout: `src/main/java/openmsme/payroll/domain` (pure rules, no I/O) · `src/mai
 **A payroll calculator, not a filing service and not tax advice.** It computes from the figures in your rate file and from what you typed. In particular it does **not**:
 
 - file or pay anything, or talk to any agency's portal;
-- reproduce the R-3, RF-1, MCRF, 1601-C, 2316 or any other form — it prints the figures those reports ask for, on its own sheet;
-- state a filing deadline, for the reason above;
+- reproduce the 1601-C, the 2316 or any other form, or upload a list to a portal — it prints the figures on its own sheet, for checking;
+- state a filing deadline;
+- keep tables for earlier years — the starter withholding rows are for pay from 1 January 2023, and a cut-off before that needs the older table typed into the rate file;
 - know your overtime, holiday, rest-day or night-differential premiums — work out the amount and enter it as an earning line;
 - compute 13th-month pay for you — enter the amount; the tool only decides how much of it is inside the yearly exclusion;
 - handle final pay, separation, back pay as a special case (enter them as lines), de minimis benefit ceilings, the annualised year-end adjustment, substituted filing, or the alphalist;
@@ -112,7 +120,7 @@ Layout: `src/main/java/openmsme/payroll/domain` (pure rules, no I/O) · `src/mai
 
 Money is held as a whole number of centavos throughout; rates are applied through `BigDecimal` and rounded once, to the centavo, half up. No binary floating point touches money anywhere.
 
-The placeholder figures in the starter rate file are **not** an official schedule and are marked as such in the file, in the interface and on every printed sheet. Check each against the current SSS, PhilHealth, HDMF and BIR issuance before you pay anybody.
+Apart from the withholding rows, the figures in the starter rate file are placeholders and **not** an official schedule. Each section is marked unchecked, and every printed sheet says so, until you confirm it. Check each against the current SSS, PhilHealth, HDMF and BIR issuance before you pay anybody.
 
 ## Licence
 
